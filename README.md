@@ -9,10 +9,10 @@ Registers `nexum` as a first-class provider backed by the Dialagram router
   stored credential participates in omp's multi-account selection/rotation,
   so usage-limit hits rotate to a sibling key automatically.
 - **No `NEXUM_API_KEY` env fallback** — see [Auth notes](#auth-notes).
-- **Static + live models** — ships the known Spark/Qwen catalog so
+- **Static + live models** — ships the router catalog as of 2026-12-17
+  (Nexum Router alias, DeepSeek V4.1 Flash, Qwen 3.5–4, Xiaomi Mimo) so
   `omp models nexum` works offline; a successful `GET /v1/models` fetch
-  replaces/augments it (24 h model cache; `omp models refresh` forces a
-  re-fetch).
+  replaces/augments it, and `omp models refresh nexum` forces a re-fetch.
 
 ## Install
 
@@ -74,14 +74,14 @@ After installing, point your roles at the provider, e.g.:
 ```yaml
 # ~/.omp/agent/config.yml
 modelRoles:
-  default: nexum/meta-muse-spark-1.3
-  smol: nexum/qwen-3.8-omni-flash:medium
+  default: nexum/qwen-4-max
+  smol: nexum/xiaomi-mimo-2.5:medium
   slow: nexum/qwen-3.8-max:high
   vision: nexum/qwen-3.8-max
-  plan: nexum/qwen-3.8-max:xhigh
-  task: nexum/meta-muse-spark-1.2
-  commit: nexum/qwen-3.8-omni-flash:low
-  advisor: nexum/qwen-3.8-max:xhigh
+  plan: nexum/qwen-3.8-max:high
+  task: nexum/deepseek-v4.1-flash
+  commit: nexum/deepseek-v4.1-flash:low
+  advisor: nexum/qwen-3.8-max:high
 ```
 
 ## Development

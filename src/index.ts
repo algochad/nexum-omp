@@ -9,14 +9,33 @@
  *   credential participates in omp's multi-account selection/rotation.
  * - No `NEXUM_API_KEY` env fallback: extension providers cannot register one
  *   (see the `authHeader` note below), so authenticate with `/login nexum`.
- * - Model list is discovered live from GET /v1/models (24 h model cache,
- *   refreshed with `omp models refresh`).
+ * - Model list is the router catalog in KNOWN_CATALOG, re-discovered live
+ *   from GET /v1/models (`omp models refresh nexum` forces a re-fetch).
  */
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 
 const PROVIDER_ID = "nexum";
 const BASE_URL = "https://dialagram.me/router/v1";
 const DEFAULT_MAX_TOKENS = 16000;
+
+/**
+ * Router catalog as of 2026-12-17 (GET /v1/models): id, display name, context window.
+ */
+const KNOWN_CATALOG: ReadonlyArray<readonly [id: string, name: string, contextWindow: number]> = [
+	["nexum-router", "Nexum Router", 200_000],
+	["deepseek-v4.1-flash", "DeepSeek V4.1 Flash", 200_000],
+	["xiaomi-mimo-2.6", "Xiaomi Mimo 2.6", 200_000],
+	["xiaomi-mimo-2.5", "Xiaomi Mimo 2.5", 200_000],
+	["qwen-3.7-plus", "Qwen 3.7 Plus", 500_000],
+	["qwen-3.7-plus-thinking", "Qwen 3.7 Plus Thinking", 500_000],
+	["qwen-3.7-max", "Qwen 3.7 Max", 500_000],
+	["qwen-3.7-max-thinking", "Qwen 3.7 Max Thinking", 500_000],
+	["qwen-3.8-max", "Qwen 3.8 Max", 500_000],
+	["qwen-3.8-max-thinking", "Qwen 3.8 Max Thinking", 500_000],
+	["qwen-4-max", "Qwen 4 Max", 500_000],
+	["qwen-4-max-thinking", "Qwen 4 Max Thinking", 500_000],
+	["qwen-3.5-omni-plus", "Qwen 3.5 Omni Plus", 500_000],
+];
 
 interface RouterModelEntry {
 	id?: unknown;
@@ -90,44 +109,15 @@ export default function nexumProvider(pi: ExtensionAPI): void {
 		// Static fallback so `omp models nexum` lists the known catalog even
 		// when the router is unreachable or the key is invalid; live discovery
 		// replaces/augments these on successful fetch.
-		models: [
-			{
-				id: "meta-muse-spark-1.3",
-				name: "Meta Muse Spark 1.3",
-				reasoning: true,
-				input: ["text", "image"],
-				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-				contextWindow: 1048576,
-				maxTokens: 16000,
-			},
-			{
-				id: "meta-muse-spark-1.2",
-				name: "Meta Muse Spark 1.2",
-				reasoning: true,
-				input: ["text", "image"],
-				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-				contextWindow: 1048576,
-				maxTokens: 16000,
-			},
-			{
-				id: "qwen-3.8-max",
-				name: "Qwen 3.8 Max",
-				reasoning: true,
-				input: ["text", "image"],
-				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-				contextWindow: 500000,
-				maxTokens: 16000,
-			},
-			{
-				id: "qwen-3.8-omni-flash",
-				name: "Qwen 3.8 Omni Flash",
-				reasoning: true,
-				input: ["text", "image"],
-				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-				contextWindow: 500000,
-				maxTokens: 16000,
-			},
-		],
+		models: KNOWN_CATALOG.map(([id, name, contextWindow]) => ({
+			id,
+			name,
+			reasoning: true,
+			input: ["text", "image"],
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+			contextWindow,
+			maxTokens: DEFAULT_MAX_TOKENS,
+		})),
 		async fetchDynamicModels(apiKey) {
 			if (!apiKey) return [];
 			const entries = await fetchRouterModels(apiKey);
